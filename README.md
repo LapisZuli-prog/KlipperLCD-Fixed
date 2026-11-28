@@ -66,7 +66,6 @@ Screen-side solder points (green = RX from TTL, yellow = TX from TTL, black = GN
 | TXD             | RX                |
 | RXD             | TX                |
 
-> **Note**: the screenshots in this section (`img/photo5.jpg`, `img/photo6.jpg`, `img/photo7.jpg`) come from the Printables guide linked above — put the images into the `img/` folder of your repository copy.
 
 ## Update the LCD screen firmware
 1. Copy the LCD screen firmware `LCD/20260822.tft` to the root of a FAT32 formatted micro-SD card.
@@ -80,7 +79,7 @@ A more detailed guide on the LCD screen firmware update can be found on the [Ele
 
 Install in this order:
 
-1. **Install Klipper + Moonraker + Mainsail/Fluidd** on the SBC (easiest with [KIAUH](https://github.com/dw-0/kiauh)).
+1. **Install Klipper + Moonraker + Mainsail/Fluidd** on the BTT Pi (easiest with BTT Pi v1.2 (https://github.com/bigtreetech/CB1/releases)).
 2. **Flash the LCD firmware** (section above).
 3. **Wire the screen** through the USB-to-UART converter (section above) and desolder the two resistors.
 4. **Get the code** and run the installer:
