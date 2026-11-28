@@ -84,9 +84,8 @@ Install in this order:
 3. **Wire the screen** through the USB-to-UART converter (section above) and desolder the two resistors.
 4. **Get the code** and run the installer:
 
-```bash
-cd ~/
-git clone <your fork URL> KlipperLCD   # or upload the files to ~/KlipperLCD
+```git
+clone https://github.com/LapisZuli-prog/KlipperLCD-Fixed.git   
 cd KlipperLCD
 sudo python3 install.py
 ```
