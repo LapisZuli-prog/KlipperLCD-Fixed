@@ -1,0 +1,15 @@
+If you want to start KlipperLCD manually, write this in your SSH:
+sudo systemctl stop KlipperLCD.service
+cd ~/KlipperLCD && python3 main.py
+
+--------------------------------------------------------------------------------------
+
+If your screen not autostarts, do this commands:
+
+sudo systemctl enable --now KlipperLCD.service
+
+systemctl is-enabled KlipperLCD.service   # should return enabled
+
+sudo cp ~/KlipperLCD/KlipperLCD.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now KlipperLCD.service

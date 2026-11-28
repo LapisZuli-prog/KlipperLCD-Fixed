@@ -1,14 +1,14 @@
 [Unit]
- Description=KlipperLCD Service
- After=moonraker.service
+Description=KlipperLCD Service
+After=moonraker.service
+StartLimitIntervalSec=0
 
 [Service]
- Type=simple
- User=pi
- Restart=always
- RestartSec=1
- ExecStart=/bin/sh -c '/usr/bin/env python3 /home/pi/KlipperLCD/main.py  > /tmp/KlipperLCD.log 2>&1'
+Type=simple
+User=biqu
+Restart=always
+RestartSec=2
+ExecStart=/bin/sh -c '/usr/bin/env python3 /home/biqu/KlipperLCD/main.py  > /tmp/KlipperLCD.log 2>&1'
 
 [Install]
- WantedBy=multi-user.target
-
+WantedBy=multi-user.target

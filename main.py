@@ -8,11 +8,14 @@ from datetime import timedelta
 from printer import PrinterData
 from lcd import LCD, _printerData
 
-class KlipperLCD ():
+
+class KlipperLCD():
     def __init__(self):
-        self.lcd = LCD("/dev/ttyAMA0", callback=self.lcd_callback)
+        self.lcd = LCD("/dev/ttyUSB0", callback=self.lcd_callback)
         self.lcd.start()
-        self.printer = PrinterData('XXXXXX', URL=("127.0.0.1"), klippy_sock='/home/pi/printer_data/comms/klippy.sock', callback=self.printer_callback)
+        self.printer = PrinterData('', URL="127.0.0.1",
+                                   klippy_sock='/home/biqu/printer_data/comms/klippy.sock',
+                                   callback=self.printer_callback)
         self.running = False
         self.wait_probe = False
         self.thumbnail_inprogress = False
@@ -39,44 +42,49 @@ class KlipperLCD ():
     def start(self):
         print("KlipperLCD start")
         self.running = True
-        #self.lcd.start()
+        # self.lcd.start()
         Thread(target=self.periodic_update).start()
 
     def periodic_update(self):
         while self.running:
-            if self.wait_probe:
-                print("Zpos=%f, Zoff=%f" % (self.printer.current_position.z, self.printer.BABY_Z_VAR))
-                if self.printer.ishomed():
+            try:
+                if self.wait_probe:
+                    print("Zpos=%f, Zoff=%f" % (self.printer.current_position.z, self.printer.BABY_Z_VAR))
+                    if self.printer.ishomed():
                         self.wait_probe = False
                         print("IsHomed")
                         self.lcd.probe_mode_start()
 
-            self.printer.update_variable()
-            data = _printerData()
-            data.hotend_target = self.printer.thermalManager['temp_hotend'][0]['target']
-            data.hotend        = self.printer.thermalManager['temp_hotend'][0]['celsius']
-            data.bed_target    = self.printer.thermalManager['temp_bed']['target']
-            data.bed           = self.printer.thermalManager['temp_bed']['celsius']
-            data.state         = self.printer.getState()
-            data.percent       = self.printer.getPercent()
-            data.duration      = self.printer.duration()
-            data.remaining     = self.printer.remain()
-            data.feedrate      = self.printer.print_speed
-            data.flowrate      = self.printer.flow_percentage
-            data.fan           = self.printer.thermalManager['fan_speed'][0]
-            data.x_pos         = self.printer.current_position.x
-            data.y_pos         = self.printer.current_position.y
-            data.z_pos         = self.printer.current_position.z
-            data.z_offset      = self.printer.BABY_Z_VAR
-            data.file_name     = self.printer.file_name
-            data.max_velocity           = self.printer.max_velocity          
-            data.max_accel              = self.printer.max_accel             
-            data.max_accel_to_decel     = self.printer.max_accel_to_decel    
-            data.square_corner_velocity = self.printer.square_corner_velocity
+                self.printer.update_variable()
+                data = _printerData()
+                data.hotend_target = self.printer.thermalManager['temp_hotend'][0]['target']
+                data.hotend = self.printer.thermalManager['temp_hotend'][0]['celsius']
+                data.bed_target = self.printer.thermalManager['temp_bed']['target']
+                data.bed = self.printer.thermalManager['temp_bed']['celsius']
+                data.state = self.printer.getState()
+                data.percent = self.printer.getPercent()
+                data.duration = self.printer.duration()
+                data.remaining = self.printer.remain()
+                data.feedrate = self.printer.print_speed
+                data.flowrate = self.printer.flow_percentage
+                data.fan = self.printer.thermalManager['fan_speed'][0]
+                data.x_pos = self.printer.current_position.x
+                data.y_pos = self.printer.current_position.y
+                data.z_pos = self.printer.current_position.z
+                data.z_offset = self.printer.BABY_Z_VAR
+                data.file_name = self.printer.file_name
+                data.max_velocity = self.printer.max_velocity
+                data.max_accel = self.printer.max_accel
+                data.minimum_cruise_ratio = self.printer.minimum_cruise_ratio
+                data.square_corner_velocity = self.printer.square_corner_velocity
 
-            self.lcd.data_update(data)
-                
-            time.sleep(2)
+                self.lcd.data_update(data)
+
+                time.sleep(0.5)
+
+            except Exception as e:
+                print("periodic_update error: %r" % e)
+            time.sleep(0.5)
 
     def printer_callback(self, data, data_type):
         msg = self.lcd.format_console_data(data, data_type)
@@ -84,56 +92,51 @@ class KlipperLCD ():
             self.lcd.write_console(msg)
 
     def show_thumbnail(self):
-        if self.printer.file_path and (self.printer.file_name or self.lcd.files[self.lcd.selected_file]):
+        try:
             file_name = ""
-            if self.lcd.files:
+            state = self.printer.getState()
+            if state in ("printing", "paused", "pausing") and self.printer.file_name:
+                file_name = self.printer.file_name
+            elif self.lcd.files and self.lcd.selected_file is not False:
                 file_name = self.lcd.files[self.lcd.selected_file]
             elif self.printer.file_name:
                 file_name = self.printer.file_name
-            else:
-                print("ERROR: gcode file not known")
-            
+
+            if not file_name or not self.printer.file_path:
+                print("File path or name to gcode-files missing")
+                return
+
             file = self.printer.file_path + "/" + file_name
-
-            # Reading file
             print(file)
-            f = open(file, "r")
-            if not f:
-                f.close()
-                print("File could not be opened: %s" % file)
-                return
-            buf = f.readlines()
-            if not f:
-                f.close()
-                print("File could not be read")
-                return
+            with open(file, "r") as f:
+                buf = f.readlines()
 
-            f.close()
             thumbnail_found = False
             b64 = ""
-
             for line in buf:
                 if 'thumbnail begin' in line:
                     thumbnail_found = True
                 elif 'thumbnail end' in line:
-                    thumbnail_found = False
                     break
                 elif thumbnail_found:
                     b64 += line.strip(' \t\n\r;')
-        
+
             if len(b64):
-                # Decode Base64
-                img = base64.b64decode(b64)        
-                
-                # Write thumbnail to LCD
+                img = base64.b64decode(b64)
+                self.lcd.thumb_file = file_name
                 self.lcd.write_thumbnail(img)
             else:
+                self.lcd.thumb_chunks = None
+                self.lcd.thumb_file = None
                 self.lcd.clear_thumbnail()
                 print("Aborting thumbnail, no image found")
-        else:
-            print("File path or name to gcode-files missing")
-        
-        self.thumbnail_inprogress = False
+        except Exception as e:
+            print("show_thumbnail failed: %r" % e)
+            self.lcd.thumb_chunks = None
+            self.lcd.thumb_file = None
+            self.lcd.clear_thumbnail()
+        finally:
+            self.thumbnail_inprogress = False
 
     def lcd_callback(self, evt, data=None):
         if evt == self.lcd.evt.HOME:
@@ -158,8 +161,6 @@ class KlipperLCD ():
             return files
         elif evt == self.lcd.evt.PRINT_START:
             self.printer.openAndPrintFile(data)
-            if self.thumbnail_inprogress == False:
-                self.thumbnail_inprogress = True
         elif evt == self.lcd.evt.THUMBNAIL:
             if self.thumbnail_inprogress == False:
                 self.thumbnail_inprogress = True
@@ -200,25 +201,28 @@ class KlipperLCD ():
             self.printer.set_led(data)
         elif evt == self.lcd.evt.FAN:
             self.printer.set_fan(data)
+        elif evt == self.lcd.evt.FILAMENT_SENSOR:
+            self.printer.set_filament_sensor(data)
         elif evt == self.lcd.evt.MOTOR_OFF:
             self.printer.sendGCode('M18')
         elif evt == self.lcd.evt.ACCEL:
-            #print("SET_VELOCITY_LIMIT ACCEL=%d" % data)
+            # print("SET_VELOCITY_LIMIT ACCEL=%d" % data)
             self.printer.sendGCode("SET_VELOCITY_LIMIT ACCEL=%d" % data)
         elif evt == self.lcd.evt.ACCEL_TO_DECEL:
-            #print("SET_VELOCITY_LIMIT ACCEL_TO_DECEL=%d" % data)
+            # print("SET_VELOCITY_LIMIT ACCEL_TO_DECEL=%d" % data)
             self.printer.sendGCode("SET_VELOCITY_LIMIT ACCEL_TO_DECEL=%d" % data)
         elif evt == self.lcd.evt.VELOCITY:
-            #print("SET_VELOCITY_LIMIT VELOCITY=%d" % data)
+            # print("SET_VELOCITY_LIMIT VELOCITY=%d" % data)
             self.printer.sendGCode("SET_VELOCITY_LIMIT VELOCITY=%d" % data)
         elif evt == self.lcd.evt.SQUARE_CORNER_VELOCITY:
-            #print(data)
+            # print(data)
             print("SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=%.1f" % data)
             self.printer.sendGCode("SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=%.1f" % data)
         elif evt == self.lcd.evt.CONSOLE:
             self.printer.sendGCode(data)
         else:
             print("lcd_callback event not recognised %d" % evt)
+
 
 if __name__ == "__main__":
     x = KlipperLCD()
