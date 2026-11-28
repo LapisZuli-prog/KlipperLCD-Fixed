@@ -41,7 +41,7 @@ The most common board for this upgrade is the **BigTreeTech CB1 v1.2**, which ha
 Where they are (blue circle):
 
 <p float="left">
-    <img src="img/photo5.jpg" height="400">
+    <img src="img/UART_resistors.jpg" height="400">
 </p>
 
 ### Wiring: 3 required wires (TX, RX, GND), +5V optional
@@ -50,13 +50,13 @@ Only **three wires are required: TX, RX and GND**. The +5V line is **optional** 
 USB-to-UART converter plugged into the CB1:
 
 <p float="left">
-    <img src="img/photo6.jpg" height="400">
+    <img src="img/USB-to-UART_connection_view.jpg" height="400">
 </p>
 
 Screen-side solder points (green = RX from TTL, yellow = TX from TTL, black = GND):
 
 <p float="left">
-    <img src="img/photo7.jpg" height="400">
+    <img src="img/USB-to-UART_connection.jpg" height="400">
 </p>
 
 | USB <-> UART HW | LCD               |
@@ -69,7 +69,7 @@ Screen-side solder points (green = RX from TTL, yellow = TX from TTL, black = GN
 > **Note**: the screenshots in this section (`img/photo5.jpg`, `img/photo6.jpg`, `img/photo7.jpg`) come from the Printables guide linked above — put the images into the `img/` folder of your repository copy.
 
 ## Update the LCD screen firmware
-1. Copy the LCD screen firmware `LCD/20240125.tft` to the root of a FAT32 formatted micro-SD card.
+1. Copy the LCD screen firmware `LCD/20260822.tft` to the root of a FAT32 formatted micro-SD card.
 2. Make sure the LCD screen is powered off.
 3. Insert the micro-SD card into the LCD screen's SD card holder. The back-cover needs to be removed.
 4. Power on the LCD screen and wait for the screen to say `Update Successed!`
