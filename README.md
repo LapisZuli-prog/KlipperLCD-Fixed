@@ -85,8 +85,8 @@ Install in this order:
 4. **Get the code** and run the installer:
 
 ```bash
-git clone https://github.com/LapisZuli-prog/KlipperLCD-Fixed.git   
-cd KlipperLCD-Fixed
+git clone https://github.com/LapisZuli-prog/KlipperLCD.git   
+cd KlipperLCD
 sudo python3 install.py
 ```
 
